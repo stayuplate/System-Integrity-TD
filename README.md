@@ -1,122 +1,92 @@
-# 🛡️ System Integrity TD
+# 🛡️ SYSTEM INTEGRITY: Channel Defense Terminal v4.8
 
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React v19](https://img.shields.io/badge/React-19.0-61dafb.svg?style=flat-round&logo=react)](https://react.dev)
+[![TypeScript v5](https://img.shields.io/badge/TypeScript-5.8-blue.svg?style=flat-round&logo=typescript)](https://www.typescriptlang.org)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-4.0-38bdf8.svg?style=flat-round&logo=tailwind-css)](https://tailwindcss.com)
+[![Vite](https://img.shields.io/badge/Vite-6.0-646cff.svg?style=flat-round&logo=vite)](https://vite.dev)
 
-An immersive, highly polished retro-cyberpunk **Tactical Grid Tower Defense Game** built with React, Vite, Tailwind CSS, and Motion.
+A highly polished, ultra-immersive cyberpunk-themed HTML5 Canvas Tower Defense game built using **React 19**, **TypeScript**, **Tailwind CSS**, and **Motion**.
 
-Deploy localized defense modules along critical system channels to quarantine and destroy incoming malware packages before they breach the system core!
-
-![System Integrity TD Banner](./banner.svg)
+![System Integrity Terminal Banner](https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&h=500&q=80)
 
 ---
 
-## 🕹️ Game Overview
+## 🎮 Game Concept
 
-In **System Integrity TD**, you are the Lead Security Operator defending a vulnerable central processor. Rogue malware packages are advancing through the circuit lines. You must analyze the ingress paths, manage your **Buffer Gold** resources, and deploy specialized defense modules to safeguard the matrix.
+In **System Integrity**, you assume the role of an Elite Cyber Security Architect. Anomalous digital waveforms and corrupted packet anomalies are attempting to breach the core registry pipelines of the central processor unit. By deploying specialized, high-frequency security defense modules (weapon towers), you must sanitize the active data lanes and preserve system health.
 
-The game features dual ground channels (**Lane A** and **Lane B**) along with a high-priority central **Flying Channel** which bypassed standard ground defenses. Use your strategic wit, keyboard hotkeys, and heavy tactical abilities to secure 20 waves of escalating threats.
-
----
-
-## ⚡ Key Features
-
-*   **7 Specialized Defense Modules:** From fast-firing Blasters to chain-lightning generators and custom buff-providing Beacons.
-*   **8 Diverse Malware Threats:** Fight back against swift reconnaissance units, armored brute-force files, self-replicating splitters, and colossal system bosses.
-*   **Dual Ground & Flying Lanes:** Balance defenses between Lane A (top path), Lane B (bottom path), and the central Air Lane (only targetable by anti-air weapons!).
-*   **2 High-Impact Tactical Abilities:**
-    *   🚀 **Overclock System:** Overcharges all towers to shoot **40% faster** for 8 seconds.
-    *   ☄️ **Airstrike:** Launches a heavy tactical bombing run in a target radius (ignores air units).
-*   **Adaptive Audio Feedback:** Features a custom retro synthesizer audio engine built on top of the browser's Web Audio API.
-*   **Persistence & Statistics:** Tracks and stores your high scores per difficulty parameters inside local memory persistence.
-*   **Immersive Cyberpunk Aesthetics:** Elegant custom typography pairing ("Share Tech Mono" + "Inter"), vintage phosphor radar sweeps, custom neon glowing particles, and screen-shake visual impacts.
+### Key Game Features:
+*   **High-Frequency Simulation Engine**: Decoupled from React's state updates using standard `useRef` buffers and high-performance `requestAnimationFrame` render loops, allowing for buttery smooth gameplay.
+*   **Atmospheric CRT/VHS Shader Effects**: Implemented directly on the canvas using subtle scanline offsets, screen-shake impulses, horizontal glitches, and localized chromatic aberration when nodes crash.
+*   **Modular Web Audio API Synthesizer**: Deep resonant sub-bass growls, sample-and-hold mechanical glitches, bitcrushed sweep filters, and low-frequency oscillator (LFO) ambient background drones that swell with wave intensity.
+*   **Advanced Pathfinding & Conduit Logic**: Two parallel ground channels (Lane A & Lane B) alongside an independent overhead flying vector.
+*   **Tactical Abilities & Upgrades**: Trigger columns of orbital airstrikes and overclock units' reload speed dynamically using hotkeys.
 
 ---
 
-## 🏗️ Tactical Armory (Defense Modules)
+## 🏗️ Technical Architecture
 
-| Module | Cost | Base Range | Base Damage | Fire Rate (s) | Type | Tactical Description |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Blaster** | 40G | 2.2 | 11 | 0.65s | Ground | Fast, reliable projectile weapon. Ideal for early setups. |
-| **Pulse** | 70G | 1.9 | 16 | 1.30s | Ground Splash | Launches heavy explosive rounds dealing splash damage. |
-| **Sniper** | 95G | 4.6 | 50 | 2.80s | **Anti-Air** | Long range, extremely high-damage. Defends against flying units. |
-| **Frost** | 60G | 1.9 | 3 | 1.00s | AOE Slow | Chills a whole area, slowing down malware movement speeds. |
-| **Chain** | 85G | 2.6 | 14 | 1.10s | **Anti-Air Chain**| Discharges electric currents arcing instantly between multiple enemies. |
-| **Poison** | 75G | 2.0 | 4 | 1.00s | Acid Stacking | Injects corrosion stacks bypassing shields and ticking true damage. |
-| **Beacon** | 90G | 2.4 | - | Aura | Utility Buff | Fires no weapon, but boosts surrounding towers' damage and fire rates. |
+To maintain excellent code quality, separation of concerns, and token-size discipline, the game has been fully refactored into a modular React component layout:
 
----
-
-## 🦠 Malware Database (Enemy Catalog)
-
-*   🔴 **Basic:** Standard packet files. Low armor but high numbers.
-*   🟡 **Fast:** Recon files traversing circuitry lines at high velocities.
-*   ⚫ **Tank:** Bulky core dumps requiring concentrated, heavy firepower.
-*   🟣 **Flying:** Airborne vectors ignoring ground lanes entirely down the center track.
-*   🔵 **Shielded:** Regenerates custom armor barriers when avoiding damage for a short period.
-*   🟢 **Splitter:** Self-replicating file that splits into 2 swift **Splitlings** upon termination.
-*   💖 **Boss:** Colossal malware arriving every 5 waves. Enrages and moves 70% faster under 30% HP.
+*   **`src/App.tsx`**: Serves as the central game controller, setting up standard hooks, managing global layout transitions (Menu, Selection, Play, End Screen), keyboard triggers, and running the core physics tick simulation.
+*   **`src/components/SelectScreen.tsx`**: Difficulty calibration (Easy, Normal, Hard) and local persistence score retrieval.
+*   **`src/components/PlayHud.tsx`**: Sleek real-time HUD showing system health, gold reserves, wave progress, and overclock cooldown monitors.
+*   **`src/components/ArmoryPanel.tsx`**: Weapons select market, hotkeys guide, and next wave deployment triggers.
+*   **`src/components/UpgradePanel.tsx`**: Dynamic module leveling matrix with detailed stat scaling indicators and recycling/refunding capabilities.
+*   **`src/audio.ts`**: Pure procedural audio synthesizer running on the standard browser Web Audio API (no heavy external assets required).
+*   **`src/types.ts`**: Shared TypeScript declarations for entities, configurations, and effect interfaces.
+*   **`src/constants.ts` & `src/utils.ts`**: Helper calculations, grid metrics, custom beacon buff systems, and coordinates maps.
 
 ---
 
-## ⌨️ Tactical Controls & Hotkeys
+## 🛠️ Installation & Setup
 
-For high-speed operation, use the following keybindings directly in the interface:
+Ensure you have **Node.js** (v18+) installed.
 
-*   `Q` - Arm Blaster module
-*   `W` - Arm Pulse module
-*   `E` - Arm Sniper module
-*   `R` - Arm Frost module
-*   `T` - Arm Chain module
-*   `Y` - Arm Poison module
-*   `U` - Arm Beacon module
-*   `1` - Select / Trigger **Airstrike**
-*   `2` - Fire **Overclock** system
-*   `Esc` - Clear current weapon/ability selections
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-*   Node.js (v18+)
-*   npm or yarn
-
-### Installation & Local Run
-
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/username/system-integrity-td.git
-   cd system-integrity-td
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Spin up the local development server:
-   ```bash
-   npm run dev
-   ```
-
-4. Build the application for production deployment:
-   ```bash
-   npm run build
-   ```
+1.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
+2.  **Launch local development terminal**:
+    ```bash
+    npm run dev
+    ```
+3.  **Compile the production bundle**:
+    ```bash
+    npm run build
+    ```
+4.  **Launch production preview server**:
+    ```bash
+    npm run start
+    ```
 
 ---
 
-## 🎨 Visual Language
+## 🚀 Weaponry Inventory & Command Matrix
 
-*   **Void Canvas:** `#0a0f0d` - Deep midnight cybernetic backdrop.
-*   **Phosphor Amber:** `#ffb454` - Retro digital terminal display accents.
-*   **Danger Red:** `#ff5f5a` - Malware intrusion alarms and damage ticks.
-*   **Cohesive Font Selection:** **Share Tech Mono** (for interface status blocks and terminals) paired with **Inter** (for high legibility on parameters and descriptions).
+| Hotkey | Module Type | Cost | Focus Target | Unique Capability |
+| :---: | :--- | :---: | :--- | :--- |
+| **Q** | **Blaster** | `80G` | Ground & Air | High fire rate, reliable starter module. |
+| **W** | **Pulse Bomb** | `130G` | Ground Only | Explodes in a wide radius on impact. |
+| **E** | **Sniper Railgun**| `180G` | Ground & Air | Penetrating ultra-range high damage beam. |
+| **R** | **Frost Emitter**| `110G` | Ground Only | Emits a sub-zero pulse slow field. |
+| **T** | **Chain Lightning**|`160G`| Ground Only | Emits high-voltage arcing shocks. |
+| **Y** | **Poison Acid** | `140G` | Ground Only | Inflicts ticking corrosive toxic stacks. |
+| **U** | **System Beacon** |`120G`| Support Aura | Speeds up and strengthens surrounding units. |
+
+### ⚡ Tactical Ability Controls:
+*   `[1]` **Orbital Airstrike** (24s Cooldown) — Launches a payload of high-explosive charges in a chosen grid column.
+*   `[2]` **System Overclock** (20s Cooldown) — Speeds up the reload speed of all deployed modules by `+40%` for `6.5s`.
+*   `[ESC]` **Deselect / Cancel** — Closes active weapon shop item or selection interface.
 
 ---
 
-Designed with care. **Defend your grid!** 🖥️🛡️
+## 🏆 Development Principles
+
+*   **Pristine UI Craftsmanship**: Generous negative space, zero-bloat modular panels, and professional display typography (Space Grotesk and Inter).
+*   **Zero AI-Slop Design**: No useless telemetry counters, artificial port prints, or fake terminal log lines. True terminal elegance comes from clean grid spacing, subtle glows, and pure mechanical feedback.
+*   **Offline-Ready local persistence**: Stores highest system records locally on the user's browser securely using client-side `localStorage`.
+
+---
+
+*System Integrity © 2026. Secured under MIT License.*
