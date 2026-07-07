@@ -1904,9 +1904,7 @@ export default function App() {
                 style={{
                   width: `${COLS * CELL_SIZE}px`,
                   height: `${ROWS * CELL_SIZE}px`,
-                  transform: 'perspective(1200px) rotateX(24deg) rotateZ(-12deg)',
-                  transformStyle: 'preserve-3d',
-                  boxShadow: '0 40px 80px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(255, 180, 84, 0.05)',
+                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 30px rgba(255, 180, 84, 0.05)',
                 }}
               >
                 {/* Embedded Grid background overlay lines */}
@@ -1926,7 +1924,6 @@ export default function App() {
                   style={{
                     gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))`,
-                    transformStyle: 'preserve-3d'
                   }}
                 >
                   {Array.from({ length: ROWS }).map((_, r) =>
@@ -1961,7 +1958,6 @@ export default function App() {
                           key={key}
                           id={`cell-${c}-${r}`}
                           className={`relative border-[0.5px] border-[#24302b]/30 ${cellStyle}`}
-                          style={{ transformStyle: 'preserve-3d' }}
                           onClick={() => handleCellClick(c, r)}
                           onMouseEnter={() => setHoveredCell({ col: c, row: r })}
                           onMouseLeave={() => setHoveredCell(null)}
@@ -1991,8 +1987,7 @@ export default function App() {
                                   isSelected ? 'border-[#ffb454]' : 'border-transparent'
                                 }`}
                                 style={{
-                                  transform: `translateZ(${15 + towerOnCell.level * 3.5}px) rotateX(-24deg) rotateZ(12deg) scale(0.92)`,
-                                  transformStyle: 'preserve-3d',
+                                  transform: `translateY(-${14 + towerOnCell.level * 3}px) scale(0.92)`,
                                   color: towerOnCell.color,
                                   boxShadow: isSelected ? `0 0 15px ${towerOnCell.color}` : `0 0 8px ${towerOnCell.color}40`,
                                 }}
@@ -2030,7 +2025,6 @@ export default function App() {
                   width={COLS * CELL_SIZE}
                   height={ROWS * CELL_SIZE}
                   className="absolute inset-0 pointer-events-none"
-                  style={{ transformStyle: 'preserve-3d' }}
                 />
 
                 {/* Tower Ranges Indicator layer */}
