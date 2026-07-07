@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="100%" height="100%">
+  <!-- Definitions for glowing effects, gradients, and filters -->
+  <defs>
+    <!-- Background Gradient -->
+    <radialGradient id="bg-glow" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#131a17" />
+      <stop offset="100%" stop-color="#0a0f0d" />
+    </radialGradient>
+
+    <!-- Amber Glow (Phosphor) -->
+    <filter id="glow-amber" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Cyan Glow (Blaster) -->
+    <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Purple Glow (Sniper) -->
+    <filter id="glow-purple" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Pink Glow (Beacon) -->
+    <filter id="glow-pink" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Red Glow (Danger / Boss) -->
+    <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Pattern for grid cells (46px matching CELL_SIZE) -->
+    <pattern id="grid-pattern" width="46" height="46" patternUnits="userSpaceOnUse">
+      <path d="M 46 0 L 0 0 0 46" fill="none" stroke="#24302b" stroke-width="1" opacity="0.4" />
+    </pattern>
+  </defs>
+
+  <!-- Void Background -->
+  <rect width="1200" height="630" fill="url(#bg-glow)" />
+
+  <!-- Grid overlay -->
+  <rect width="1200" height="630" fill="url(#grid-pattern)" />
+
+  <!-- Radar Sweep cone representing active monitor -->
+  <path d="M 600 315 L 1200 150 A 650 650 0 0 1 1200 480 Z" fill="rgba(255, 180, 84, 0.02)" />
+  <line x1="600" y1="315" x2="1200" y2="480" stroke="#ffb454" stroke-width="1.5" opacity="0.3" filter="url(#glow-amber)" />
+
+  <!-- Lanes Layout Lines (Ground Routes representation) -->
+  <!-- Lane A (Top path) -->
+  <path d="M -50 150 L 300 150 L 300 270 L 550 270 L 550 80 L 800 80 L 800 200 L 1050 200 L 1050 80 L 1250 80" 
+        fill="none" stroke="rgba(255, 180, 84, 0.12)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M -50 150 L 300 150 L 300 270 L 550 270 L 550 80 L 800 80 L 800 200 L 1050 200 L 1050 80 L 1250 80" 
+        fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="10 10" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+
+  <!-- Lane B (Bottom path) -->
+  <path d="M -50 480 L 300 480 L 300 380 L 550 380 L 550 540 L 800 540 L 800 430 L 1050 430 L 1050 540 L 1250 540" 
+        fill="none" stroke="rgba(255, 180, 84, 0.12)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M -50 480 L 300 480 L 300 380 L 550 380 L 550 540 L 800 540 L 800 430 L 1050 430 L 1050 540 L 1250 540" 
+        fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="10 10" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+
+  <!-- Flying path (Center purple dotted line) -->
+  <line x1="-50" y1="315" x2="1250" y2="315" stroke="#c77dff" stroke-width="3" stroke-dasharray="6 8" opacity="0.35" />
+
+  <!-- ================= WEAPONS / TOWERS ================= -->
+  
+  <!-- 1. BLASTER (Cyan, Col 4, Row 2 -> (207, 115) Approx) -->
+  <g transform="translate(180, 90)">
+    <circle cx="0" cy="0" r="20" fill="#131a17" stroke="#4fc3f7" stroke-width="2.5" filter="url(#glow-cyan)" />
+    <!-- Crosshair reticle inside -->
+    <circle cx="0" cy="0" r="10" fill="none" stroke="#4fc3f7" stroke-width="1.5" />
+    <line x1="-15" y1="0" x2="15" y2="0" stroke="#4fc3f7" stroke-width="1.5" />
+    <line x1="0" y1="-15" x2="0" y2="15" stroke="#4fc3f7" stroke-width="1.5" />
+    <!-- Bullet blast firing toward basic enemy -->
+    <line x1="20" y1="0" x2="180" y2="40" stroke="#4fc3f7" stroke-dasharray="4 4" stroke-width="3" opacity="0.8" />
+  </g>
+
+  <!-- 2. SNIPER (Purple, targeting flying enemy down center) -->
+  <g transform="translate(420, 200)">
+    <rect x="-18" y="-18" width="36" height="36" rx="4" fill="#131a17" stroke="#c77dff" stroke-width="2.5" filter="url(#glow-purple)" />
+    <circle cx="0" cy="0" r="11" fill="none" stroke="#c77dff" stroke-width="2" />
+    <!-- Laser beam pointing at Flying malware -->
+    <line x1="0" y1="0" x2="150" y2="115" stroke="#c77dff" stroke-width="2" filter="url(#glow-purple)" />
+  </g>
+
+  <!-- 3. BEACON (Pink, with a big range ring boosting nearby Blaster) -->
+  <g transform="translate(180, 240)">
+    <!-- Range Ring -->
+    <circle cx="0" cy="0" r="130" fill="none" stroke="rgba(255, 95, 168, 0.15)" stroke-width="1.5" stroke-dasharray="4 6" />
+    <!-- Beacon Module -->
+    <polygon points="0,-22 18,10 -18,10" fill="#131a17" stroke="#ff5fa8" stroke-width="2.5" filter="url(#glow-pink)" />
+    <!-- Concentric power rings -->
+    <circle cx="0" cy="0" r="7" fill="none" stroke="#ff5fa8" stroke-width="1.5" />
+    <circle cx="0" cy="5" r="14" fill="none" stroke="#ff5fa8" stroke-width="1" opacity="0.6" />
+  </g>
+
+  <!-- 4. FROST (Ice Blue, slowing down a cluster of basic enemies) -->
+  <g transform="translate(680, 470)">
+    <circle cx="0" cy="0" r="18" fill="#131a17" stroke="#7de8ff" stroke-width="2" />
+    <!-- Snowflake points -->
+    <path d="M-10,0 L10,0 M0,-10 L0,10 M-7,-7 L7,7 M-7,7 L7,-7" stroke="#7de8ff" stroke-width="2" filter="url(#glow-cyan)" />
+    <!-- Ice blast ring -->
+    <circle cx="0" cy="0" r="60" fill="rgba(125, 232, 255, 0.05)" stroke="rgba(125, 232, 255, 0.25)" stroke-width="1.5" stroke-dasharray="2 3" />
+  </g>
+
+
+  <!-- ================= MALWARE / ENEMIES ================= -->
+
+  <!-- 1. FAST (Yellow Triangle, top lane) -->
+  <g transform="translate(360, 150)">
+    <polygon points="0,-11 11,8 -11,8" fill="#ffd93d" />
+    <!-- Speed tail particles -->
+    <line x1="-15" y1="3" x2="-25" y2="3" stroke="#ffd93d" stroke-width="2" opacity="0.6" />
+    <line x1="-13" y1="-4" x2="-21" y2="-4" stroke="#ffd93d" stroke-width="1.5" opacity="0.4" />
+  </g>
+
+  <!-- 2. BASIC (Red circle, taking fire from blaster) -->
+  <g transform="translate(380, 135)">
+    <circle cx="0" cy="0" r="9" fill="#ff6b6b" />
+    <circle cx="0" cy="0" r="13" fill="none" stroke="rgba(255, 107, 107, 0.4)" stroke-width="1.5" />
+  </g>
+
+  <!-- 3. FLYING (Purple Diamond, center flying path) -->
+  <g transform="translate(570, 315)">
+    <polygon points="0,-13 10,0 0,13 -10,0" fill="#a78bfa" filter="url(#glow-purple)" />
+    <polygon points="0,-7 5,0 0,7 -5,0" fill="#0a0f0d" />
+  </g>
+
+  <!-- 4. SHIELDED (Blue circle with active shield arcs, bottom lane) -->
+  <g transform="translate(500, 380)">
+    <circle cx="0" cy="0" r="8" fill="#38bdf8" />
+    <!-- Outer Shield ring segment -->
+    <path d="M -12 -12 A 17 17 0 0 1 12 -12 A 17 17 0 0 1 12 12" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+  </g>
+
+  <!-- 5. THE BOSS (Red octagram, bottom lane taking heavy frost slow) -->
+  <g transform="translate(730, 430)">
+    <!-- Enrage / Glow aura -->
+    <circle cx="0" cy="0" r="28" fill="rgba(244, 63, 94, 0.15)" stroke="#f43f5e" stroke-width="1" stroke-dasharray="3 3" />
+    <!-- Boss Octagram -->
+    <path d="M 0 -22 L 7 -7 L 22 -7 L 10 3 L 15 18 L 0 10 L -15 18 L -10 3 L -22 -7 L -7 -7 Z" fill="#f43f5e" filter="url(#glow-red)" />
+    <circle cx="0" cy="0" r="5" fill="#000000" />
+    <!-- Frost slow frostbite visual overlay -->
+    <circle cx="0" cy="0" r="20" fill="none" stroke="rgba(125, 232, 255, 0.6)" stroke-width="2" />
+  </g>
+
+
+  <!-- ================= HUD TERMINAL OVERLAY ================= -->
+
+  <!-- Top Stat Panels (Share Tech Mono aesthetic layout) -->
+  <g transform="translate(50, 45)">
+    <!-- Wave Block -->
+    <rect x="0" y="0" width="160" height="60" rx="6" fill="#131a17" stroke="#24302b" stroke-width="1.5" />
+    <path d="M 0 0 L 10 0 L 0 10 Z" fill="#ffb454" />
+    <text x="16" y="24" fill="#7f938c" font-family="'Share Tech Mono', monospace" font-size="11" letter-spacing="1">WAVE CHANNEL</text>
+    <text x="16" y="46" fill="#ffb454" font-family="'Share Tech Mono', monospace" font-size="20" font-weight="bold">15 <tspan font-size="12" fill="#7f938c">/ 20</tspan></text>
+
+    <!-- Buffer Gold Block -->
+    <rect x="180" y="0" width="160" height="60" rx="6" fill="#131a17" stroke="#24302b" stroke-width="1.5" />
+    <path d="M 180 0 L 190 0 L 180 10 Z" fill="#ffb454" />
+    <text x="196" y="24" fill="#7f938c" font-family="'Share Tech Mono', monospace" font-size="11" letter-spacing="1">BUFFER GOLD</text>
+    <text x="196" y="46" fill="#ffb454" font-family="'Share Tech Mono', monospace" font-size="20" font-weight="bold">540<tspan font-size="12" fill="#ffb454">G</tspan></text>
+
+    <!-- System Integrity Block -->
+    <rect x="360" y="0" width="160" height="60" rx="6" fill="#131a17" stroke="#24302b" stroke-width="1.5" />
+    <path d="M 360 0 L 370 0 L 360 10 Z" fill="#5fe3a6" />
+    <text x="376" y="24" fill="#7f938c" font-family="'Share Tech Mono', monospace" font-size="11" letter-spacing="1">INTEGRITY</text>
+    <text x="376" y="46" fill="#5fe3a6" font-family="'Share Tech Mono', monospace" font-size="20" font-weight="bold">18 <tspan font-size="11" fill="#7f938c">LIVES</tspan></text>
+  </g>
+
+  <!-- Right side decorative system matrix status logs -->
+  <g transform="translate(850, 45)">
+    <rect x="0" y="0" width="300" height="150" rx="8" fill="#131a17" stroke="#24302b" stroke-width="1.5" />
+    <!-- Header -->
+    <rect x="0" y="0" width="300" height="28" rx="8" fill="#1a2320" />
+    <text x="14" y="18" fill="#ffb454" font-family="'Share Tech Mono', monospace" font-size="11" letter-spacing="1">MATRIX LOGS // OK</text>
+    <!-- Live status lines -->
+    <text x="14" y="52" fill="#e6ece9" font-family="'Share Tech Mono', monospace" font-size="11" opacity="0.9">> SYS_MONITOR: ACTIVE</text>
+    <text x="14" y="72" fill="#7eebff" font-family="'Share Tech Mono', monospace" font-size="11">> MODULES DEPLOYED: 11</text>
+    <text x="14" y="92" fill="#8bd450" font-family="'Share Tech Mono', monospace" font-size="11">> THREAT CLASS: DELTA-4</text>
+    <text x="14" y="112" fill="#ff5f5a" font-family="'Share Tech Mono', monospace" font-size="11">> DETECTED INT_REPLICATOR (BOSS)</text>
+    <text x="14" y="132" fill="#ffb454" font-family="'Share Tech Mono', monospace" font-size="11" opacity="0.6">> STANDBY ON COOLDOWNS: AIRSTRIKE [OK]</text>
+  </g>
+
+  <!-- ================= TITLE / LOGO GRAPHICS ================= -->
+  <!-- Centered decorative layout banner header -->
+  <g transform="translate(600, 580)">
+    <text x="0" y="0" text-anchor="middle" fill="#ffb454" font-family="'Share Tech Mono', sans-serif" font-size="34" font-weight="bold" letter-spacing="14" filter="url(#glow-amber)">SYSTEM INTEGRITY</text>
+    <text x="0" y="24" text-anchor="middle" fill="#7f938c" font-family="'Share Tech Mono', sans-serif" font-size="12" letter-spacing="6">TACTICAL COGNITIVE DEFENSE MATRIX</text>
+  </g>
+
+  <!-- Corner tech accents -->
+  <!-- Top Left -->
+  <path d="M 12 12 L 40 12 M 12 12 L 12 40" stroke="#ffb454" stroke-width="2" fill="none" opacity="0.5" />
+  <!-- Top Right -->
+  <path d="M 1188 12 L 1160 12 M 1188 12 L 1188 40" stroke="#ffb454" stroke-width="2" fill="none" opacity="0.5" />
+  <!-- Bottom Left -->
+  <path d="M 12 618 L 40 618 M 12 618 L 12 590" stroke="#ffb454" stroke-width="2" fill="none" opacity="0.5" />
+  <!-- Bottom Right -->
+  <path d="M 1188 618 L 1160 618 M 1188 618 L 1188 590" stroke="#ffb454" stroke-width="2" fill="none" opacity="0.5" />
+</svg>

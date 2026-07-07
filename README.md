@@ -9,7 +9,7 @@ An immersive, highly polished retro-cyberpunk **Tactical Grid Tower Defense Game
 
 Deploy localized defense modules along critical system channels to quarantine and destroy incoming malware packages before they breach the system core!
 
-![System Integrity TD Banner](https://picsum.photos/seed/cyberpunk/1200/630)
+![System Integrity TD Banner](./banner.svg)
 
 ---
 
