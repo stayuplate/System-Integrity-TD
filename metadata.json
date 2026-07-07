@@ -1,0 +1,6 @@
+{
+  "name": "System Integrity TD",
+  "description": "A retro-cyberpunk tower defense game where you deploy tactical defense modules to protect grid integrity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
