@@ -105,6 +105,7 @@ export default function App() {
   // Canvas context
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screenShakeRef = useRef<number>(0);
+  const glitchTimerRef = useRef<number>(0);
 
   // Load high scores on mount
   useEffect(() => {
@@ -117,6 +118,19 @@ export default function App() {
   useEffect(() => {
     playSound.setMuted(isMuted);
   }, [isMuted]);
+
+  // Start/Stop background drone based on game lifecycle and wave changes
+  useEffect(() => {
+    if (gameState === 'playing') {
+      playSound.startDrone();
+      playSound.setWaveIntensity(wave);
+    } else {
+      playSound.stopDrone();
+    }
+    return () => {
+      playSound.stopDrone();
+    };
+  }, [gameState, wave]);
 
   // Handle game initialization
   const handleStartGame = (diff: DifficultyType) => {
@@ -589,6 +603,52 @@ export default function App() {
           setGold(prev => prev + enemy.reward);
           playSound.enemyDeath();
           
+          // Trigger screen glitch on core deletion
+          glitchTimerRef.current = Math.max(glitchTimerRef.current, enemy.type === 'boss' ? 0.45 : 0.15);
+
+          // Generate detailed geometric low-poly shattered shards
+          const isBoss = enemy.type === 'boss';
+          const shardCount = isBoss ? 24 : 8;
+          const shardsList = [];
+          
+          for (let i = 0; i < shardCount; i++) {
+            const angle = (i / shardCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+            const speed = (isBoss ? 50 : 30) + Math.random() * (isBoss ? 120 : 60);
+            const vx = Math.cos(angle) * speed;
+            const vy = Math.sin(angle) * speed;
+            
+            // Randomized low-poly shard vertices
+            const size = (isBoss ? 4 : 2.5) + Math.random() * (isBoss ? 11 : 4.5);
+            const shardPoints = [
+              { x: -size + Math.random() * size, y: -size + Math.random() * size },
+              { x: size * 1.6 * Math.cos(0.6) + Math.random() * 3, y: -size * 0.5 + Math.random() * 3 },
+              { x: -size * 0.5 + Math.random() * 3, y: size * 1.6 * Math.sin(0.6) + Math.random() * 3 }
+            ];
+            
+            shardsList.push({
+              x: 0,
+              y: 0,
+              vx,
+              vy,
+              angle: Math.random() * Math.PI * 2,
+              vAngle: (Math.random() - 0.5) * (isBoss ? 16 : 8),
+              points: shardPoints
+            });
+          }
+
+          effectsRef.current.push({
+            id: 'shatter_' + Math.random().toString(36).substring(2, 9),
+            type: 'shatter',
+            x: enemy.x,
+            y: enemy.y,
+            color: enemy.color,
+            size: 1,
+            maxSize: 1,
+            duration: isBoss ? 1.5 : 0.85,
+            age: 0,
+            shards: shardsList
+          });
+          
           // Trigger Splitter splits
           if (enemy.splitsInto && enemy.splitCount) {
             splitQueue.push({ parent: enemy });
@@ -624,6 +684,7 @@ export default function App() {
           });
           
           playSound.leak();
+          glitchTimerRef.current = Math.max(glitchTimerRef.current, 0.45);
           return; // skip pushing to remaining
         }
 
@@ -795,6 +856,9 @@ export default function App() {
             const finalDamage = Math.round(tower.damage * tower.buffDamageMult);
 
             playSound.towerFire(tower.type);
+            
+            // Add a visual glitch intensity based on weapon discharge
+            glitchTimerRef.current = Math.max(glitchTimerRef.current, tower.type === 'sniper' ? 0.16 : (tower.type === 'pulse' ? 0.11 : 0.05));
 
             if (tower.type === 'chain') {
               // Chain lightning jumps instantly
@@ -902,6 +966,14 @@ export default function App() {
           } else if (effect.type === 'airstrike_bomb') {
             const progress = effect.age / effect.duration;
             effect.size = effect.maxSize * progress;
+          } else if (effect.type === 'shatter' && effect.shards) {
+            effect.shards.forEach(shard => {
+              shard.x += shard.vx * dt;
+              shard.y += shard.vy * dt;
+              shard.angle += shard.vAngle * dt;
+              shard.vx *= 0.94; // slow down velocity over time
+              shard.vy *= 0.94;
+            });
           }
           remainingEffects.push(effect);
         }
@@ -911,6 +983,11 @@ export default function App() {
       // Handle screen shake cooldown
       if (screenShakeRef.current > 0) {
         screenShakeRef.current = Math.max(0, screenShakeRef.current - dt * 35);
+      }
+
+      // Handle digital glitch cooldown
+      if (glitchTimerRef.current > 0) {
+        glitchTimerRef.current = Math.max(0, glitchTimerRef.current - dt);
       }
 
       // 7. Check Wave cleared condition
@@ -960,51 +1037,87 @@ export default function App() {
       ctx.translate(shakeX, shakeY);
     }
 
-    // 1. Draw paths
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255, 180, 84, 0.08)';
-    ctx.setLineDash([5, 5]);
+    // Apply horizontal VHS tracking jitter during glitches
+    if (glitchTimerRef.current > 0 && Math.random() > 0.4) {
+      const jitterX = (Math.random() - 0.5) * 12 * glitchTimerRef.current;
+      ctx.translate(jitterX, 0);
+    }
 
-    // Draw Lane A
-    ctx.beginPath();
-    LANE_A_CELLS.forEach((p, idx) => {
-      const x = (p.col + 0.5) * CELL_SIZE;
-      const y = (p.row + 0.5) * CELL_SIZE;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+    // 1. Draw paths (Sunken high-tech channels with glowing conduit laser traces)
+    const drawNeonPath = (cells: { col: number; row: number }[], baseColor: string, accentColor: string) => {
+      ctx.save();
+      
+      // Draw background channel trench
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = '#0a0f0d';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      cells.forEach((p, idx) => {
+        const x = (p.col + 0.5) * CELL_SIZE;
+        const y = (p.row + 0.5) * CELL_SIZE;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
 
-    // Draw Lane B
-    ctx.beginPath();
-    LANE_B_CELLS.forEach((p, idx) => {
-      const x = (p.col + 0.5) * CELL_SIZE;
-      const y = (p.row + 0.5) * CELL_SIZE;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+      // Draw trench borders/walls
+      ctx.lineWidth = 16;
+      ctx.strokeStyle = '#18221e';
+      ctx.beginPath();
+      cells.forEach((p, idx) => {
+        const x = (p.col + 0.5) * CELL_SIZE;
+        const y = (p.row + 0.5) * CELL_SIZE;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
 
-    // Draw central Flying Path (purple dotted line)
-    ctx.strokeStyle = 'rgba(199, 125, 255, 0.08)';
-    ctx.beginPath();
-    FLYING_PATH_CELLS.forEach((p, idx) => {
-      const x = (p.col + 0.5) * CELL_SIZE;
-      const y = (p.row + 0.5) * CELL_SIZE;
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    
-    ctx.setLineDash([]); // clear dashes
+      // Draw neon laser center channel
+      ctx.shadowColor = accentColor;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = accentColor + '40';
+      ctx.setLineDash([12, 18]);
+      // Animate line dash sliding
+      ctx.lineDashOffset = -Math.round(Date.now() / 35) % 30;
+      ctx.beginPath();
+      cells.forEach((p, idx) => {
+        const x = (p.col + 0.5) * CELL_SIZE;
+        const y = (p.row + 0.5) * CELL_SIZE;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Bright core trace line
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = accentColor + '90';
+      ctx.beginPath();
+      cells.forEach((p, idx) => {
+        const x = (p.col + 0.5) * CELL_SIZE;
+        const y = (p.row + 0.5) * CELL_SIZE;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    drawNeonPath(LANE_A_CELLS, 'rgba(255, 180, 84, 0.1)', '#ffb454');
+    drawNeonPath(LANE_B_CELLS, 'rgba(255, 180, 84, 0.1)', '#ffb454');
+    drawNeonPath(FLYING_PATH_CELLS, 'rgba(199, 125, 255, 0.08)', '#c77dff');
 
     // 2. Draw Beacon Ranges if selected or placed
     towersRef.current.forEach(tower => {
       if (tower.type === 'beacon') {
         ctx.beginPath();
         ctx.arc((tower.col + 0.5) * CELL_SIZE, (tower.row + 0.5) * CELL_SIZE, tower.range * CELL_SIZE, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 95, 168, 0.15)';
-        ctx.fillStyle = 'rgba(255, 95, 168, 0.02)';
+        ctx.strokeStyle = 'rgba(255, 95, 168, 0.2)';
+        ctx.fillStyle = 'rgba(255, 95, 168, 0.03)';
         ctx.fill();
         ctx.stroke();
       }
@@ -1013,10 +1126,13 @@ export default function App() {
     // 3. Draw active visual effects (behind bullets & enemies)
     effectsRef.current.forEach(effect => {
       if (effect.type === 'airstrike_marker') {
+        ctx.save();
+        ctx.shadowColor = effect.color;
+        ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.arc(effect.x, effect.y, effect.size, 0, Math.PI * 2);
         ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
         
         // Draw crosshair lines
@@ -1026,30 +1142,134 @@ export default function App() {
         ctx.moveTo(effect.x, effect.y - effect.size);
         ctx.lineTo(effect.x, effect.y + effect.size);
         ctx.stroke();
+        ctx.restore();
       }
       
       if (effect.type === 'lightning' && effect.points && effect.points.length > 1) {
+        ctx.save();
         ctx.beginPath();
         ctx.moveTo(effect.points[0].x, effect.points[0].y);
         for (let i = 1; i < effect.points.length; i++) {
           const p1 = effect.points[i - 1];
           const p2 = effect.points[i];
-          // Add zig-zag midpoint
           const midX = (p1.x + p2.x) / 2 + (Math.random() - 0.5) * 16;
           const midY = (p1.y + p2.y) / 2 + (Math.random() - 0.5) * 16;
           ctx.lineTo(midX, midY);
           ctx.lineTo(p2.x, p2.y);
         }
         ctx.strokeStyle = '#fff066';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.shadowColor = '#fff066';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.stroke();
-        ctx.shadowBlur = 0; // reset
+        ctx.restore();
       }
     });
 
-    // 4. Draw enemies
+    // 4. Draw upgraded 3D Tower Pedestals on the Canvas (painter's algorithm)
+    const sortedTowers = [...towersRef.current].sort((a, b) => a.row - b.row);
+    sortedTowers.forEach(tower => {
+      const cx = (tower.col + 0.5) * CELL_SIZE;
+      const cy = (tower.row + 0.5) * CELL_SIZE;
+      const height = 15 + tower.level * 3.5; // taller for higher levels
+      const color = tower.color;
+
+      ctx.save();
+      
+      if (glitchTimerRef.current > 0 && Math.random() > 0.5) {
+        ctx.shadowColor = '#ff2a2a';
+        ctx.shadowBlur = 10;
+        ctx.translate((Math.random() - 0.5) * 3, 0);
+      } else {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+      }
+
+      // Draw drop shadow at the base
+      ctx.beginPath();
+      ctx.ellipse(cx + 3, cy + 3, 17, 11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fill();
+
+      // Draw vertical sides of the hexagonal prism pedestal
+      const basePoints = [];
+      const topPoints = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * Math.PI) / 3;
+        const rx = 15;
+        const ry = 9;
+        const bx = cx + Math.cos(angle) * rx;
+        const by = cy + Math.sin(angle) * ry;
+        basePoints.push({ x: bx, y: by });
+        topPoints.push({ x: bx, y: by - height });
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const nextIdx = (i + 1) % 6;
+        const p1 = basePoints[i];
+        const p2 = basePoints[nextIdx];
+        const t1 = topPoints[i];
+        const t2 = topPoints[nextIdx];
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(t2.x, t2.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.closePath();
+
+        let shade = 0.15;
+        if (i === 1 || i === 2 || i === 3) {
+          shade = 0.38; // front face highlights
+        } else if (i === 0 || i === 4) {
+          shade = 0.25; // side faces
+        } else {
+          shade = 0.12; // back faces
+        }
+
+        ctx.fillStyle = `rgba(${Math.min(255, parseInt(color.slice(1,3),16) * shade)}, ${Math.min(255, parseInt(color.slice(3,5),16) * shade)}, ${Math.min(255, parseInt(color.slice(5,7),16) * shade)}, 0.95)`;
+        ctx.strokeStyle = color + '50';
+        ctx.lineWidth = 1;
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Draw Top Cap Face
+      ctx.beginPath();
+      ctx.moveTo(topPoints[0].x, topPoints[0].y);
+      for (let i = 1; i < 6; i++) {
+        ctx.lineTo(topPoints[i].x, topPoints[i].y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#060a08'; // carbon black top cap
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Draw inner circuit core glow
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - height, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color + '40';
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Floating holographic orbit ring
+      const hoverY = cy - height - 8 - Math.sin(Date.now() / 240) * 2.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, hoverY, 11, 7, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    });
+
+    // 5. Draw enemies (Kaleidoscopic Digital Anomalies)
     enemiesRef.current.forEach(enemy => {
       const x = enemy.x;
       const y = enemy.y;
@@ -1060,10 +1280,10 @@ export default function App() {
       // Frost aura around enemy
       if (enemy.slowFactor > 0) {
         ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(125, 232, 255, 0.2)';
-        ctx.strokeStyle = 'rgba(125, 232, 255, 0.6)';
-        ctx.lineWidth = 1;
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(125, 232, 255, 0.15)';
+        ctx.strokeStyle = 'rgba(125, 232, 255, 0.55)';
+        ctx.lineWidth = 1.2;
         ctx.fill();
         ctx.stroke();
       }
@@ -1071,102 +1291,233 @@ export default function App() {
       // Poison gas glow
       if (enemy.poisonEffects.length > 0) {
         ctx.beginPath();
-        ctx.arc(0, 0, 12, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(139, 212, 80, 0.15)';
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(139, 212, 80, 0.18)';
         ctx.fill();
       }
 
       // Boss enraged red fire aura
       if (enemy.enraged) {
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(0, 0, 18, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 42, 42, 0.7)';
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 42, 42, 0.75)';
         ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
         ctx.stroke();
+        ctx.restore();
       }
 
-      // Core shape of enemy
-      ctx.beginPath();
-      ctx.fillStyle = enemy.color;
-      
-      if (enemy.type === 'fast') {
-        // Triangle
-        ctx.moveTo(0, -9);
-        ctx.lineTo(8, 7);
-        ctx.lineTo(-8, 7);
-        ctx.closePath();
-      } else if (enemy.type === 'tank') {
-        // Hexagon
-        for (let i = 0; i < 6; i++) {
-          const angle = (i * Math.PI) / 3;
-          const px = Math.cos(angle) * 11;
-          const py = Math.sin(angle) * 11;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+      // Unique rotation for dynamic symmetry
+      const rotationSpeed = (enemy.speed / 40) * 0.8;
+      const rAngle = (Date.now() / 1000) * rotationSpeed * (enemy.id.charCodeAt(3) % 2 === 0 ? 1 : -1);
+
+      // Kaleidoscopic Anomaly Drawing Sub-function
+      const drawKaleidoscope = (cShiftX: number, cShiftY: number, colorOverride?: string) => {
+        ctx.save();
+        ctx.translate(cShiftX, cShiftY);
+        
+        const strokeColor = colorOverride || enemy.color;
+        ctx.strokeStyle = strokeColor;
+        ctx.fillStyle = strokeColor + '12';
+        ctx.lineWidth = 1.8;
+        
+        const size = enemy.type === 'boss' ? 24 : (enemy.type === 'tank' ? 14 : 9.5);
+        const pulse = 1 + Math.sin(Date.now() / 110 + enemy.progress * 4.5) * 0.12;
+        const s = size * pulse;
+        
+        ctx.rotate(rAngle);
+        
+        if (enemy.type === 'fast') {
+          // Sharp double-pointed star / Chevron Cluster
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const angle = (i * Math.PI) / 2;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(angle) * s * 1.5, Math.sin(angle) * s * 1.5);
+          }
+          ctx.stroke();
+          
+          ctx.rotate(-rAngle * 2);
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.lineTo(s * 0.65, s * 0.45);
+          ctx.lineTo(-s * 0.65, s * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+        } else if (enemy.type === 'tank') {
+          // Solid nested 3D crystal double hexagon
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = (i * Math.PI) / 3;
+            ctx.lineTo(Math.cos(angle) * s, Math.sin(angle) * s);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          // Outer revolving wireframe nodes
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 1.35, 0, Math.PI * 2);
+          ctx.setLineDash([4, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          
+          // Inner core node
+          ctx.rotate(-rAngle * 1.6);
+          ctx.beginPath();
+          ctx.rect(-s/3.5, -s/3.5, (s * 2)/3.5, (s * 2)/3.5);
+          ctx.fillStyle = '#0a0f0d';
+          ctx.fill();
+          ctx.stroke();
+          
+        } else if (enemy.type === 'flying') {
+          // Hyper-dimensional folding tesseract
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const angle = (i * Math.PI) / 2;
+            ctx.lineTo(Math.cos(angle) * s * 1.3, Math.sin(angle) * s * 1.3);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          
+          ctx.beginPath();
+          ctx.rect(-s * 0.55, -s * 0.55, s * 1.1, s * 1.1);
+          ctx.stroke();
+          
+          for (let i = 0; i < 4; i++) {
+            const angle = (i * Math.PI) / 2 + Math.PI / 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(angle) * s * 1.5, Math.sin(angle) * s * 1.5);
+            ctx.stroke();
+          }
+          
+        } else if (enemy.type === 'shielded') {
+          // Double concentric vector cages
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 1.25, 0, Math.PI * 2);
+          ctx.stroke();
+          
+          ctx.rotate(-rAngle * 2.2);
+          ctx.beginPath();
+          ctx.rect(-s * 0.65, -s * 0.65, s * 1.3, s * 1.3);
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = strokeColor;
+          ctx.fill();
+          
+        } else if (enemy.type === 'splitter' || enemy.type === 'splitling') {
+          // Asymmetrical split-cell double core
+          ctx.beginPath();
+          ctx.ellipse(-s * 0.4, 0, s * 0.55, s * 0.55, 0, 0, Math.PI * 2);
+          ctx.ellipse(s * 0.4, 0, s * 0.55, s * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.beginPath();
+          ctx.arc(-s * 0.4, 0, 2, 0, Math.PI * 2);
+          ctx.arc(s * 0.4, 0, 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          
+        } else if (enemy.type === 'boss') {
+          // Incredible Multi-layered 12-Spoke Radial Symmetry Core
+          ctx.beginPath();
+          ctx.arc(0, 0, s, 0, Math.PI * 2);
+          ctx.stroke();
+          
+          // Outer satellites
+          for (let j = 0; j < 12; j++) {
+            const angle = (j * Math.PI) / 6;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(angle) * s * 0.3, Math.sin(angle) * s * 0.3);
+            ctx.lineTo(Math.cos(angle) * s * 1.15, Math.sin(angle) * s * 1.15);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(Math.cos(angle) * s * 1.15, Math.sin(angle) * s * 1.15, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = strokeColor;
+            ctx.fill();
+          }
+          
+          ctx.rotate(-rAngle * 1.5);
+          ctx.beginPath();
+          for (let j = 0; j < 8; j++) {
+            const angle = (j * Math.PI) / 4;
+            ctx.lineTo(Math.cos(angle) * s * 0.7, Math.sin(angle) * s * 0.7);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.3, 0, Math.PI * 2);
+          ctx.fillStyle = '#060a08';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          
+        } else {
+          // Standard / Basic packet (Double rotating diamonds)
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.lineTo(s, 0);
+          ctx.lineTo(0, s);
+          ctx.lineTo(-s, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.rotate(-rAngle * 2);
+          ctx.beginPath();
+          ctx.rect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.84);
+          ctx.stroke();
         }
-        ctx.closePath();
-      } else if (enemy.type === 'flying') {
-        // Flying Diamond / Cross
-        ctx.moveTo(0, -11);
-        ctx.lineTo(8, 0);
-        ctx.lineTo(0, 11);
-        ctx.lineTo(-8, 0);
-        ctx.closePath();
-      } else if (enemy.type === 'boss') {
-        // Boss Octagon Star
-        for (let i = 0; i < 8; i++) {
-          const radius = i % 2 === 0 ? 15 : 8;
-          const angle = (i * Math.PI) / 4;
-          const px = Math.cos(angle) * radius;
-          const py = Math.sin(angle) * radius;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        
+        ctx.restore();
+      };
+
+      // Apply Localized Chromatic Aberration around neon elements during glitches
+      if (glitchTimerRef.current > 0 && Math.random() > 0.4) {
+        drawKaleidoscope(-2, 0, '#ff3366');
+        drawKaleidoscope(2, 0, '#00f0ff');
       } else {
-        // Standard Circle
-        ctx.arc(0, 0, 8, 0, Math.PI * 2);
-      }
-      
-      ctx.fill();
-      
-      // Draw details/eyes on boss to make it look scary
-      if (enemy.type === 'boss') {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(-4, -4, 2, 2);
-        ctx.fillRect(2, -4, 2, 2);
-        ctx.fillRect(-3, 2, 6, 2);
+        ctx.shadowColor = enemy.color;
+        ctx.shadowBlur = 8;
+        drawKaleidoscope(0, 0);
+        ctx.shadowBlur = 0;
       }
 
       ctx.restore();
 
-      // HP Bar
+      // HP/Shield Bars
       const barW = 20;
       const barH = 3;
       const bx = x - barW / 2;
-      const by = y - 11;
+      const by = y - 13;
 
-      // Shield bar if shielded
       if (enemy.maxShield > 0) {
         const shieldY = by - 4;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
         ctx.fillRect(bx, shieldY, barW, barH - 1);
-        
         ctx.fillStyle = '#38bdf8';
         const shieldWidth = (enemy.shield / enemy.maxShield) * barW;
         ctx.fillRect(bx, shieldY, shieldWidth, barH - 1);
       }
 
-      // HP background
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
       ctx.fillRect(bx, by, barW, barH);
-
-      // HP Fill
       ctx.fillStyle = enemy.enraged ? '#ff2a2a' : '#ff5f5a';
       const hpWidth = (enemy.hp / enemy.maxHp) * barW;
       ctx.fillRect(bx, by, hpWidth, barH);
 
-      // Poison bubbles indicators above HP
       if (enemy.poisonEffects.length > 0) {
         ctx.fillStyle = '#8bd450';
         for (let i = 0; i < enemy.poisonEffects.length; i++) {
@@ -1177,63 +1528,187 @@ export default function App() {
       }
     });
 
-    // 5. Draw projectiles
+    // 6. Draw Projectiles (High-Intensity Glowing Laser Capsules)
     projectilesRef.current.forEach(proj => {
-      ctx.beginPath();
+      ctx.save();
+      ctx.shadowColor = proj.color;
+      ctx.shadowBlur = 8;
       ctx.fillStyle = proj.color;
-      
+      ctx.strokeStyle = proj.color;
+
       if (proj.type === 'missile') {
-        ctx.arc(proj.x, proj.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        // orange flame tail
+        const dx = proj.targetX - proj.x;
+        const dy = proj.targetY - proj.y;
+        const angle = Math.atan2(dy, dx);
+        
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(angle);
+        
         ctx.beginPath();
-        ctx.arc(proj.x - (proj.targetX - proj.x) * 0.05, proj.y - (proj.targetY - proj.y) * 0.05, 2.5, 0, Math.PI * 2);
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-6, -4);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-6, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#ff8a4f';
         ctx.fillStyle = '#ff8a4f';
+        ctx.beginPath();
+        ctx.arc(-8 - Math.random() * 4, (Math.random() - 0.5) * 3, 2.5, 0, Math.PI * 2);
         ctx.fill();
+        
       } else if (proj.type === 'poison_dart') {
-        ctx.arc(proj.x, proj.y, 3, 0, Math.PI * 2);
+        const dx = proj.targetX - proj.x;
+        const dy = proj.targetY - proj.y;
+        const angle = Math.atan2(dy, dx);
+        
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(angle);
+        
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2);
         ctx.fill();
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(2, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        
       } else if (proj.type === 'laser_beam') {
-        // Drawn as a sleek lightning bolt beam
-        ctx.arc(proj.x, proj.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#c77dff';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        
+        ctx.beginPath();
+        ctx.moveTo(proj.x, proj.y);
+        const jitterX = (Math.random() - 0.5) * 2;
+        const jitterY = (Math.random() - 0.5) * 2;
+        ctx.lineTo(proj.x + jitterX, proj.y + jitterY);
+        ctx.stroke();
+        
       } else {
-        ctx.arc(proj.x, proj.y, 3, 0, Math.PI * 2);
+        const dx = proj.targetX - proj.x;
+        const dy = proj.targetY - proj.y;
+        const angle = Math.atan2(dy, dx);
+        
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(angle);
+        
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -1.8, 9, 3.6, 1.8);
+        ctx.fill();
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(-2.2, -0.8, 5.5, 1.6, 0.8);
         ctx.fill();
       }
+
+      ctx.restore();
     });
 
-    // 6. Draw foreground visual effects (explosions / blasts)
+    // 7. Draw foreground visual effects (Explosions / Blasts / Shatters)
     effectsRef.current.forEach(effect => {
       if (effect.type === 'explosion') {
+        ctx.save();
         ctx.beginPath();
         ctx.arc(effect.x, effect.y, effect.size, 0, Math.PI * 2);
         ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 3 * (1 - effect.age / effect.duration);
-        ctx.fillStyle = 'rgba(255, 138, 79, 0.08)';
+        ctx.lineWidth = 3.5 * (1 - effect.age / effect.duration);
+        ctx.fillStyle = 'rgba(255, 138, 79, 0.1)';
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
 
       if (effect.type === 'airstrike_bomb') {
+        ctx.save();
         ctx.beginPath();
         ctx.arc(effect.x, effect.y, effect.size, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 180, 84, 0.15)';
+        ctx.fillStyle = 'rgba(255, 180, 84, 0.18)';
         ctx.strokeStyle = '#ffb454';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
 
       if (effect.type === 'impact') {
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(effect.x, effect.y, effect.size / 2, 0, Math.PI * 2);
+        ctx.arc(effect.x, effect.y, effect.size / 1.8, 0, Math.PI * 2);
         ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
+        ctx.restore();
+      }
+
+      if (effect.type === 'shatter' && effect.shards) {
+        const opacity = 1 - (effect.age / effect.duration);
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        
+        effect.shards.forEach(shard => {
+          ctx.save();
+          ctx.translate(effect.x + shard.x, effect.y + shard.y);
+          ctx.rotate(shard.angle);
+          
+          ctx.beginPath();
+          ctx.moveTo(shard.points[0].x, shard.points[0].y);
+          for (let i = 1; i < shard.points.length; i++) {
+            ctx.lineTo(shard.points[i].x, shard.points[i].y);
+          }
+          ctx.closePath();
+          
+          ctx.fillStyle = effect.color + '25';
+          ctx.strokeStyle = effect.color;
+          ctx.lineWidth = 1.5;
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.restore();
+        });
+        
+        ctx.restore();
       }
     });
 
+    ctx.restore(); // end screen shake & jitter translation
+
+    // 8. Draw Atmosphere overlays (Subtle CRT scanlines & VHS video tape tracking tearing)
+    ctx.save();
+    
+    // Low opacity horizontal CRT scanlines
+    ctx.strokeStyle = 'rgba(10, 15, 13, 0.13)';
+    ctx.lineWidth = 1.2;
+    for (let y = 0; y < canvas.height; y += 3) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+
+    // VHS Screen Tear glitch tracking bar
+    if (glitchTimerRef.current > 0) {
+      // Draw 2 flashing horizontal noise strips
+      for (let k = 0; k < 2; k++) {
+        const barY = Math.random() * canvas.height;
+        const barH = 2 + Math.random() * 12;
+        ctx.fillStyle = k === 0 ? 'rgba(255, 95, 168, 0.12)' : 'rgba(125, 232, 255, 0.12)';
+        ctx.fillRect(0, barY, canvas.width, barH);
+        
+        // Horizontal scan line spark trace
+        ctx.strokeStyle = k === 0 ? 'rgba(255, 95, 168, 0.35)' : 'rgba(125, 232, 255, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, barY);
+        ctx.lineTo(canvas.width, barY);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   };
 
@@ -1425,10 +1900,13 @@ export default function App() {
               {/* --- CENTRAL GRID AND CANVAS BOARD --- */}
               <div
                 id="boardWrap"
-                className="relative bg-[#0a0f0d] border border-[#24302b] rounded-xl overflow-hidden shadow-2xl mx-auto cursor-crosshair select-none"
+                className="relative bg-[#0a0f0d] border border-[#24302b] rounded-xl overflow-visible shadow-2xl mx-auto cursor-crosshair select-none transition-all duration-300"
                 style={{
                   width: `${COLS * CELL_SIZE}px`,
                   height: `${ROWS * CELL_SIZE}px`,
+                  transform: 'perspective(1200px) rotateX(24deg) rotateZ(-12deg)',
+                  transformStyle: 'preserve-3d',
+                  boxShadow: '0 40px 80px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(255, 180, 84, 0.05)',
                 }}
               >
                 {/* Embedded Grid background overlay lines */}
@@ -1448,6 +1926,7 @@ export default function App() {
                   style={{
                     gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))`,
+                    transformStyle: 'preserve-3d'
                   }}
                 >
                   {Array.from({ length: ROWS }).map((_, r) =>
@@ -1482,6 +1961,7 @@ export default function App() {
                           key={key}
                           id={`cell-${c}-${r}`}
                           className={`relative border-[0.5px] border-[#24302b]/30 ${cellStyle}`}
+                          style={{ transformStyle: 'preserve-3d' }}
                           onClick={() => handleCellClick(c, r)}
                           onMouseEnter={() => setHoveredCell({ col: c, row: r })}
                           onMouseLeave={() => setHoveredCell(null)}
@@ -1505,32 +1985,35 @@ export default function App() {
 
                           {/* Tower Icon Visuals overlaying cells */}
                           {towerOnCell && (
-                            <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                               <div
-                                className={`w-9 h-9 rounded-md flex items-center justify-center border transition relative bg-[#131a17] ${
-                                  isSelected ? 'border-[#ffb454] shadow-md shadow-[#ffb454]/10' : 'border-[#24302b]'
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 relative bg-[#0a0f0d]/90 border ${
+                                  isSelected ? 'border-[#ffb454]' : 'border-transparent'
                                 }`}
                                 style={{
-                                  boxShadow: towerOnCell.buffDamageMult > 1.0 ? `0 0 10px ${towerOnCell.color}` : 'none'
+                                  transform: `translateZ(${15 + towerOnCell.level * 3.5}px) rotateX(-24deg) rotateZ(12deg) scale(0.92)`,
+                                  transformStyle: 'preserve-3d',
+                                  color: towerOnCell.color,
+                                  boxShadow: isSelected ? `0 0 15px ${towerOnCell.color}` : `0 0 8px ${towerOnCell.color}40`,
                                 }}
                               >
                                 {/* Level details indicator */}
-                                <span className="absolute top-0.5 right-1 text-[8px] font-mono font-extrabold text-[#7f938c]">
+                                <span className="absolute top-0.5 right-1.5 text-[8px] font-mono font-extrabold text-[#7f938c]">
                                   L{towerOnCell.level}
                                 </span>
 
                                 {/* Icon depending on module type */}
-                                {towerOnCell.type === 'blaster' && <Target className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'pulse' && <Sun className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'sniper' && <Crosshair className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'frost' && <Snowflake className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'chain' && <Zap className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'poison' && <FlaskConical className="w-5 h-5" style={{ color: towerOnCell.color }} />}
-                                {towerOnCell.type === 'beacon' && <Radio className="w-5 h-5 animate-pulse" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'blaster' && <Target className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'pulse' && <Sun className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'sniper' && <Crosshair className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'frost' && <Snowflake className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'chain' && <Zap className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'poison' && <FlaskConical className="w-4 h-4" style={{ color: towerOnCell.color }} />}
+                                {towerOnCell.type === 'beacon' && <Radio className="w-4 h-4 animate-pulse" style={{ color: towerOnCell.color }} />}
                                 
                                 {/* Aura indicators */}
                                 {towerOnCell.buffDamageMult > 1.0 && (
-                                  <div className="absolute bottom-0.5 left-1 w-2 h-2 rounded-full bg-[#ff5fa8]/80 animate-ping" />
+                                  <div className="absolute bottom-0.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#ff5fa8]/80 animate-ping" />
                                 )}
                               </div>
                             </div>
@@ -1547,6 +2030,7 @@ export default function App() {
                   width={COLS * CELL_SIZE}
                   height={ROWS * CELL_SIZE}
                   className="absolute inset-0 pointer-events-none"
+                  style={{ transformStyle: 'preserve-3d' }}
                 />
 
                 {/* Tower Ranges Indicator layer */}

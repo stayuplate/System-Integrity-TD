@@ -152,7 +152,7 @@ export interface Projectile {
 
 export interface EffectVisual {
   id: string;
-  type: 'impact' | 'explosion' | 'lightning' | 'airstrike_marker' | 'airstrike_bomb';
+  type: 'impact' | 'explosion' | 'lightning' | 'airstrike_marker' | 'airstrike_bomb' | 'shatter';
   x: number;
   y: number;
   color: string;
@@ -162,6 +162,15 @@ export interface EffectVisual {
   age: number;
   // Specific for visual rendering
   points?: { x: number; y: number }[];
+  shards?: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    angle: number;
+    vAngle: number;
+    points: { x: number; y: number }[];
+  }[];
 }
 
 export type AbilityType = 'airstrike' | 'overclock';
